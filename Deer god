@@ -1,0 +1,109 @@
+local spawner = loadstring(game:HttpGet("https://pastefy.app/uKozjSR2/raw"))()
+local dmg
+
+local entity = spawner.Create({
+	Entity = {
+		Name = "Deer God",
+		Asset = "rbxassetid://12262883448",
+		HeightOffset = 0
+	},
+
+	Lights = {
+		Flicker = {
+			Enabled = true, -- bật chớp đèn
+			Duration = 999 -- chớp liên tục
+		},
+		Shatter = false,
+		Repair = false
+	},
+
+	Earthquake = {
+		Enabled = false
+	},
+
+	CameraShake = {
+		Enabled = true,
+		Range = 100,
+		Values = {3, 15, 0.1, 0.8}
+	},
+
+	Movement = {
+		Speed = 18, -- speed entity
+		Delay = 3,
+		Reversed = false
+	},
+
+	Rebounding = {
+		Enabled = false
+	},
+
+	Damage = {
+		Enabled = true, -- bật damage
+		Range = 120,
+		Amount = 9999 -- chạm là chết
+	},
+
+	Crucifixion = {
+		Enabled = false
+	},
+
+	Death = {
+		Type = "Guiding",
+		Hints = {
+			"you die to deer god",
+			"Do not let it touch you.",
+			"It hunts in silence.",
+			"Run."
+		},
+		Cause = "deer god"
+	}
+})
+
+-- Camera shake nhẹ
+local CameraShaker = require(game.ReplicatedStorage.CameraShaker)
+local camera = workspace.CurrentCamera
+
+local camShake = CameraShaker.new(Enum.RenderPriority.Camera.Value, function(cf)
+	camera.CFrame = camera.CFrame * cf
+end)
+camShake:Start()
+camShake:Shake(CameraShaker.Presets.Earthquake)
+
+-- Sound khi spawn
+local sound = Instance.new("Sound", workspace)
+sound.SoundId = "rbxassetid://166047422"
+sound.Volume = 3
+sound:Play()
+game.Debris:AddItem(sound, 3)
+
+-- Kill on touch (chạm là chết)
+entity:SetCallback("OnStartMoving", function()
+	dmg = game:GetService("RunService").Heartbeat:Connect(function()
+		if not entity.Model then return end
+		local part = entity.Model:FindFirstChildWhichIsA("BasePart")
+		if not part then return end
+
+		local char = game.Players.LocalPlayer.Character
+		if not char then return end
+
+		local hrp = char:FindFirstChild("HumanoidRootPart")
+		local hum = char:FindFirstChild("Humanoid")
+		if not hrp or not hum then return end
+
+		local dist = (part.Position - hrp.Position).Magnitude
+		if dist <= 6 then -- chạm entity
+			hum.Health = 0
+		end
+	end)
+end)
+
+entity:SetCallback("OnDespawning", function()
+	if dmg then
+		dmg:Disconnect()
+	end
+	if entity.Model then
+		entity.Model:Destroy()
+	end
+end)
+
+entity:Run()
